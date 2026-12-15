@@ -1,8 +1,9 @@
-// Minimal Gemini client. The key lives in this browser's localStorage and is sent only to Google.
+// Gemini client. Requests go through the Supabase edge function "terlipupkin-ai", which holds the API key.
+// This browser stores only the home code that unlocks it.
 (function () {
-  const API = 'https://generativelanguage.googleapis.com/v1beta/';
+  const API = 'https://opufwbpkuofxhfmlqhqq.supabase.co/functions/v1/terlipupkin-ai';
   const FALLBACK = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
-  const K = { key: 'terlipupkin.key', model: 'terlipupkin.model', list: 'terlipupkin.models' };
+  const K = { code: 'terlipupkin.code', model: 'terlipupkin.model', list: 'terlipupkin.models' };
   const get = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
   const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} };
 
@@ -12,43 +13,39 @@
 
   function list() { try { return JSON.parse(get(K.list)) || []; } catch { return []; } }
 
-  async function call(path, key, body) {
+  async function call(code, body) {
     let r;
     try {
-      r = await fetch(API + path, {
-        method: body ? 'POST' : 'GET',
-        headers: Object.assign({ 'x-goog-api-key': key }, body ? { 'Content-Type': 'application/json' } : {}),
-        body: body && JSON.stringify(body),
+      r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ code }, body)),
         signal: AbortSignal.timeout(60000),
       });
     } catch (e) {
-      throw Object.assign(new Error(e.name === 'TimeoutError' ? 'Gemini не ответил за минуту. Попробуйте ещё раз.' : 'Нет связи с Gemini. Проверьте интернет.'), { status: 0 });
+      throw Object.assign(new Error(e.name === 'TimeoutError' ? 'Gemini не ответил за минуту. Попробуйте ещё раз.' : 'Нет связи с сервером. Проверьте интернет.'), { status: 0 });
     }
     const data = await r.json().catch(() => ({}));
     if (r.ok) return data;
-    const msg = (data.error && data.error.message) || '';
+    const err = data.error || {}, msg = err.message || '';
+    // "reason" is set by our edge function; everything else comes from Gemini itself
+    if (err.reason) throw Object.assign(new Error(msg), { status: 0, ask: err.reason === 'bad' });
     const badKey = r.status === 401 || r.status === 403 || /api key/i.test(msg);
-    const text = badKey ? 'Gemini не принял ключ. Проверьте его в настройках.'
+    const text = badKey ? 'Gemini не принял ключ. Проверьте его в Supabase: схема terlipupkin, таблица settings.'
       : r.status === 429 ? 'Бесплатный лимит Gemini пока исчерпан. Подождите минуту или бросьте кубик.'
       : r.status >= 500 ? 'Gemini перегружен. Попробуйте чуть позже.'
       : 'Gemini вернул ошибку: ' + (msg || r.status);
-    throw Object.assign(new Error(text), { status: r.status, badKey });
+    throw Object.assign(new Error(text), { status: badKey ? 0 : r.status });
   }
 
-  async function connect(key) {
-    const names = [];
-    let token = '';
-    do {
-      const d = await call('models?pageSize=1000' + (token ? '&pageToken=' + encodeURIComponent(token) : ''), key);
-      (d.models || []).forEach((m) => {
-        const n = m.name.replace('models/', '');
-        if ((m.supportedGenerationMethods || []).includes('generateContent') && /^gemini-[\d.]+-flash/.test(n) &&
-            !/image|tts|audio|live|robotics|computer|-\d{3}$|\d{2}-\d{4}/.test(n)) names.push(n);
-      });
-      token = d.nextPageToken;
-    } while (token);
+  async function connect(code) {
+    const d = await call(code, { action: 'models' });
+    const names = (d.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => m.name.replace('models/', ''))
+      .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|robotics|computer|-\d{3}$|\d{2}-\d{4}/.test(n));
     names.sort((a, b) => rank(b) - rank(a));
-    set(K.key, key);
+    set(K.code, code);
     set(K.list, JSON.stringify(names));
     return names;
   }
@@ -61,15 +58,12 @@
   }
 
   async function json(prompt) {
-    const key = get(K.key);
+    const code = get(K.code);
     const chain = [...new Set([get(K.model), ...list().slice(0, 4), ...FALLBACK].filter(Boolean))];
     let err;
     for (const model of chain) {
       try {
-        const d = await call(`models/${encodeURIComponent(model)}:generateContent`, key, {
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' },
-        });
+        const d = await call(code, { action: 'generate', model, prompt });
         const c = (d.candidates || [])[0];
         const text = ((c && c.content && c.content.parts) || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
         if (!text) throw new Error('Gemini не стал отвечать на это. Измените пожелание или текст полей.');
@@ -78,17 +72,18 @@
         // Keep the quota error: it explains more than a later "model not found"
         if (!err || err.status !== 429) err = e;
         // Try the next model only when this one is missing, exhausted or overloaded
-        if (e.badKey || !(e.status === 404 || e.status === 429 || e.status >= 500)) throw e;
+        if (!(e.status === 404 || e.status === 429 || e.status >= 500)) throw e;
       }
     }
     throw err;
   }
 
+  set('terlipupkin.key', ''); // drop the key saved by the first version of the page
+
   TP.ai = {
     connect, json, list,
-    ready: () => !!get(K.key),
-    key: () => get(K.key),
-    forget: () => { set(K.key, ''); set(K.list, ''); set(K.model, ''); },
+    ready: () => !!get(K.code),
+    forget: () => { set(K.code, ''); set(K.list, ''); set(K.model, ''); },
     model: (v) => v === undefined ? get(K.model) : set(K.model, v),
   };
 })();

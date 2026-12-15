@@ -223,7 +223,7 @@
       // A secret field takes the first idea blindly so that nobody at the screen sees it
       if (p.secret && target === story && open[p.id] === st) { delete open[p.id]; undoable('Секрет придуман. Подсмотреть можно кнопкой с глазом', () => { p.value = list[0]; }); }
       else st.variants = list;
-    } catch (e) { st.error = e.message; if (e.badKey) settingsDialog(e.message); }
+    } catch (e) { st.error = e.message; if (e.ask) settingsDialog(e.message); }
     st.busy = false; busy(-1);
     if (target === story && open[p.id] === st) redraw(p);
   }
@@ -256,7 +256,7 @@
       if (!got.length) throw new Error('Gemini ничего не предложил. Попробуйте ещё раз.');
       undoable(name, () => got.forEach(([p, v]) => { p.value = v.trim(); }));
     } catch (e) {
-      if (e.badKey) settingsDialog(e.message);
+      if (e.ask) settingsDialog(e.message);
       else toast(e.message, 'Взять из запаса', () => { if (target === story) fromStock(); });
     } finally { $('btnAll').disabled = $('btnEmpty').disabled = false; busy(-1); }
   }
@@ -271,23 +271,24 @@
 
   function settingsDialog(error, after) {
     const err = el('p', { class: 'err', role: 'alert' }, error || '');
-    const key = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: TP.ai.ready() ? 'Ключ сохранён. Вставьте новый, чтобы заменить' : 'Вставьте ключ' });
+    const key = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: TP.ai.ready() ? 'Пароль сохранён на этом устройстве' : '' });
     const models = TP.ai.list();
     const sel = el('select', { onchange: (e) => TP.ai.model(e.target.value) }, el('option', { value: '' }, 'Автоматически'), ...models.map((m) => el('option', { value: m }, m)));
     sel.value = TP.ai.model();
     const go = el('button', { type: 'button', class: 'big', onclick: async () => {
-      if (!key.value.trim()) { err.textContent = 'Вставьте ключ.'; return; }
+      if (!key.value.trim()) { err.textContent = 'Введите пароль.'; return; }
       go.disabled = true; err.textContent = '';
       try { await TP.ai.connect(key.value.trim()); renderAi(); dlg.close(); toast('Gemini подключён'); if (after) after(); }
       catch (e) { err.textContent = e.message; }
       go.disabled = false;
     } }, 'Подключить');
+    key.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !go.disabled) go.click(); });
     show(el('h2', {}, 'Подключение Gemini'),
-      el('p', {}, 'Бесплатный ключ создаётся в ', el('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Google AI Studio'), '. Он хранится только в этом браузере и не попадает ни в репозиторий, ни в ссылки на истории.'),
-      el('label', {}, 'Ключ', key), err,
+      el('p', {}, 'Введите домашний пароль. На этом устройстве он понадобится один раз.'),
+      el('label', {}, 'Домашний пароль', key), err,
       models.length > 0 && el('label', {}, 'Модель', sel),
       el('div', { class: 'row' }, go,
-        TP.ai.ready() && el('button', { type: 'button', class: 'big ghost', onclick: () => { TP.ai.forget(); renderAi(); dlg.close(); toast('Ключ удалён из браузера'); } }, 'Удалить ключ'),
+        TP.ai.ready() && el('button', { type: 'button', class: 'big ghost', onclick: () => { TP.ai.forget(); renderAi(); dlg.close(); toast('Gemini отключён на этом устройстве'); } }, 'Отключить'),
         closeBtn()));
   }
 
