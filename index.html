@@ -9,7 +9,7 @@
 <title>Терлипупкин</title>
 <meta name="description" content="Настройте историю и получите готовый промт для голосового рассказчика">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -22,10 +22,14 @@
   </svg>
   <div class="title">
     <h1>Терлипупкин</h1>
-    <p>Придумайте историю вместе. Он соберёт из неё промт для рассказчика.</p>
+    <p id="tagline"></p>
+  </div>
+  <div class="modes" role="group" aria-label="Режим">
+    <button type="button" data-kind="story">История</button>
+    <button type="button" data-kind="game">Игра</button>
   </div>
   <nav class="tools">
-    <button type="button" id="btnStories">Истории</button>
+    <button type="button" id="btnStories">Мои истории</button>
     <button type="button" id="btnShare">Ссылка</button>
     <button type="button" id="btnSettings">Gemini<i id="aiDot"></i></button>
   </nav>
@@ -40,15 +44,17 @@
     </div>
     <div id="groups"></div>
     <section class="opts" aria-label="Формат рассказа"><h2>Формат</h2><div id="opts"></div>
-      <label class="extra">Особые пожелания рассказчику
+      <label class="extra">Особые пожелания
         <textarea id="extra" rows="2" placeholder="Всё, что не поместилось в поля выше"></textarea>
       </label>
     </section>
   </section>
 
   <aside class="sheet" id="sheet" aria-label="Готовый промт">
+    <div class="views" id="views"><button type="button" data-view="prompt">Промт ведущего</button><button type="button" data-view="table">Игровой стол</button></div>
+    <div id="table" hidden></div>
     <div class="sheet-head">
-      <h2>Готовый промт</h2><span id="stats"></span>
+      <h2 id="sheetTitle">Готовый промт</h2><span id="stats"></span>
       <button type="button" id="btnEdit">Править текст</button>
     </div>
     <p class="manual" id="manualNote" hidden>Текст правится вручную, поэтому настройки слева на него больше не влияют. <button type="button" id="btnAuto">Собрать заново</button></p>
@@ -61,13 +67,15 @@
   </aside>
 </main>
 
-<div class="tabs"><button type="button" data-tab="setup" aria-pressed="true">Настройка</button><button type="button" data-tab="sheet" aria-pressed="false">Промт</button></div>
+<div class="tabs"><button type="button" data-tab="setup" aria-pressed="true">Настройка</button><button type="button" data-tab="sheet" aria-pressed="false">Промт</button><button type="button" data-tab="table" id="tabTable" aria-pressed="false">Стол</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg"></dialog>
 
-<script src="data.js"></script>
-<script src="prompt.js"></script>
-<script src="gemini.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=3"></script>
+<script src="game-data.js?v=3"></script>
+<script src="prompt.js?v=3"></script>
+<script src="game-prompt.js?v=3"></script>
+<script src="gemini.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

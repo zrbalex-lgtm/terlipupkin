@@ -12,7 +12,7 @@
   const stop = (t) => /[.!?…][»"]?$/.test(t) ? t : t + '.';
 
   function mark(p) {
-    return OPEN + p.group + (p.secret ? '!' : '') + SEP + stop(clean(p.value)) + CLOSE;
+    return OPEN + (/^h\d+$/.test(p.group) ? 'hero' : p.group) + (p.secret ? '!' : '') + SEP + stop(clean(p.value)) + CLOSE;
   }
 
   function build(story) {
@@ -134,7 +134,10 @@
     return out.join('\n\n');
   }
 
-  TP.build = build;
+  // Free text block; multiline keeps line breaks (used for the game journal)
+  const wrap = (group, t, multiline) => OPEN + group + SEP + (multiline ? String(t).replace(/[\uE000-\uE002]/g, '').trim() : stop(clean(t))) + CLOSE;
+  TP.kit = { clean, mark, has, plural, stop, wrap };
+  TP.build = (s) => s.kind === 'game' ? TP.buildGame(s) : build(s);
   TP.plain = (t) => t.replace(/[^]*/g, '').replace(//g, '');
   TP.clean = clean;
   // Split marked text into [{text, group, secret}] for the preview
