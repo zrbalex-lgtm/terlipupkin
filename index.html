@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://generativelanguage.googleapis.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#24163A">
+<title>Терлипупкин</title>
+<meta name="description" content="Настройте историю и получите готовый промт для голосового рассказчика">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <svg class="beast" viewBox="0 0 120 120" aria-hidden="true">
+    <path class="b-ear" d="M30 44 18 12l30 17zM90 44l12-32-30 17z"/>
+    <path class="b-body" d="M60 22c30 0 44 21 44 48 0 24-9 42-18 42-7 0-7-8-13-8s-6 8-13 8-7-8-13-8-6 8-13 8c-9 0-18-18-18-42 0-27 14-48 44-48z"/>
+    <circle class="b-white" cx="45" cy="56" r="13"/><circle class="b-white" cx="77" cy="56" r="10"/>
+    <g id="pupils"><circle class="b-ink" cx="45" cy="56" r="5.5"/><circle class="b-ink" cx="77" cy="56" r="4.5"/></g>
+    <ellipse class="b-mouth" cx="60" cy="84" rx="15" ry="8"/>
+  </svg>
+  <div class="title">
+    <h1>Терлипупкин</h1>
+    <p>Придумайте историю вместе. Он соберёт из неё промт для рассказчика.</p>
+  </div>
+  <nav class="tools">
+    <button type="button" id="btnStories">Истории</button>
+    <button type="button" id="btnShare">Ссылка</button>
+    <button type="button" id="btnSettings">Gemini<i id="aiDot"></i></button>
+  </nav>
+</header>
+
+<main>
+  <section class="setup" id="setup" aria-label="Настройка истории">
+    <div class="mass">
+      <button type="button" class="big" id="btnAll">Придумать всё</button>
+      <button type="button" class="big ghost" id="btnEmpty">Заполнить пустое</button>
+      <p id="massNote"></p>
+    </div>
+    <div id="groups"></div>
+    <section class="opts" aria-label="Формат рассказа"><h2>Формат</h2><div id="opts"></div>
+      <label class="extra">Особые пожелания рассказчику
+        <textarea id="extra" rows="2" placeholder="Всё, что не поместилось в поля выше"></textarea>
+      </label>
+    </section>
+  </section>
+
+  <aside class="sheet" id="sheet" aria-label="Готовый промт">
+    <div class="sheet-head">
+      <h2>Готовый промт</h2><span id="stats"></span>
+      <button type="button" id="btnEdit">Править текст</button>
+    </div>
+    <p class="manual" id="manualNote" hidden>Текст правится вручную, поэтому настройки слева на него больше не влияют. <button type="button" id="btnAuto">Собрать заново</button></p>
+    <div id="preview" tabindex="0"></div>
+    <textarea id="manual" hidden aria-label="Текст промта"></textarea>
+    <div class="sheet-foot">
+      <button type="button" class="big" id="btnCopy">Скопировать промт</button>
+      <span>Скопировать и открыть <a href="https://claude.ai/new" target="_blank" rel="noopener" data-copy>Claude</a> или <a href="https://chatgpt.com/" target="_blank" rel="noopener" data-copy>ChatGPT</a></span>
+    </div>
+  </aside>
+</main>
+
+<div class="tabs"><button type="button" data-tab="setup" aria-pressed="true">Настройка</button><button type="button" data-tab="sheet" aria-pressed="false">Промт</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script src="data.js"></script>
+<script src="prompt.js"></script>
+<script src="gemini.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
